@@ -35,10 +35,18 @@ export class FeatureBuildStack extends Stack {
       },
       buildSpec: codebuild.BuildSpec.fromObject({
         version: "0.2",
+        env: {
+          variables: {
+            npm_config_strict_allow_scripts: "true",
+          },
+        },
         phases: {
           install: {
             "runtime-versions": { nodejs: "24" },
-            commands: ["npm ci"],
+            commands: [
+              "npm install -g npm@11.21.3",
+              "npm ci",
+            ],
           },
           build: {
             commands: [
