@@ -1,6 +1,7 @@
 import { Construct } from "constructs";
 import { Stack, StackProps } from "aws-cdk-lib";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
+import * as codebuild from "aws-cdk-lib/aws-codebuild";
 import { CodePipeline, CodePipelineSource, ShellStep, ManualApprovalStep } from "aws-cdk-lib/pipelines";
 import { CdkpipelinesSuomifiStage } from "./cdkpipelines-suomifi-stage";
 
@@ -15,10 +16,25 @@ export class CdkpipelinesSuomifiPipelineStack extends Stack {
       // The pipeline name
       pipelineName: "HassuSuomifiPipeline",
 
+      codeBuildDefaults: {
+        buildEnvironment: {
+          buildImage: codebuild.LinuxBuildImage.STANDARD_7_0,
+        },
+        partialBuildSpec: codebuild.BuildSpec.fromObject({
+          phases: {
+            install: {
+              "runtime-versions": { nodejs: "24" },
+              commands: ["npm install -g npm@11.21.3"],
+            },
+          },
+        }),
+      },
+
       // How it will be built and synthesized
       synth: new ShellStep("Synth", {
         env: {
           ENVIRONMENT: environment,
+          npm_config_strict_allow_scripts: "true",
         },
         // Where the source can be found
         input: CodePipelineSource.connection("finnishtransportagency/hassu-suomifi", "main", {
